@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.0.7
+
+### Security
+
+- `ws` 8.23.0 or newer is required now (memory exhaustion through automatic pongs,
+  GHSA-37g9-w4hg-h9qr). The adapter uses it for the event stream of your own UniFi controller and, when
+  the broker address is a `ws://` or `wss://` one, for MQTT; exploiting it takes a malicious controller or
+  broker. The Docker image gets the fixed version with this release.
+- `ip-address` 10.7.8, used by the MQTT client underneath.
+
 ## 2.0.6
 
 ### Fixed
