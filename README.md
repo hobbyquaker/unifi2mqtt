@@ -49,6 +49,7 @@ unifi2mqtt --controller https://192.168.1.1 --username unifi2mqtt --password s3c
 | `--clients`                          | all                | only publish these clients: mac addresses, names or hostnames, comma separated                                 |
 | `--client-key`                       | `name`             | how clients are named in topics: `name` (alias, else hostname, else mac), `hostname` or `mac`                  |
 | `--ha-clients`                       | on                 | announce a `device_tracker` per client to Home Assistant; `--no-ha-clients` for controller and devices only    |
+| `--traffic`                          | off                | publish how much each wireless client transfers, as `client/<key>/traffic`; changes with every poll            |
 | `--publish-raw`                      | off                | additionally publish every websocket frame of the controller as `<name>/raw`                                   |
 | `-u, --mqtt-url`                     | `mqtt://localhost` | broker URL, see [MQTT.js](https://github.com/mqttjs/MQTT.js#connect-using-a-url)                               |
 | `--mqtt-username`, `--mqtt-password` |                    | broker credentials                                                                                             |
@@ -137,6 +138,7 @@ events — only when the value changed. Every status is `{"val": <value>, "ts": 
 | -------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `client/<key>/present`     | bool   | `true` while the controller lists the client (or a connect event arrived), `false` after a disconnect or a poll without it (see below)                                         |
 | `client/<key>/details`     | object | `{mac, name, hostname, ip, wired, ssid, band, channel, ap, network}` — `band` is `2.4 GHz` / `5 GHz` / `6 GHz`, `ap` the access point / switch name, `null` fields are unknown |
+| `client/<key>/traffic`     | object | with `--traffic`, wireless clients: `{down, up}` in Mbit/s, seen from the client                                                                                               |
 | `event/client`             | object | **not retained**: `{type, client, mac, hostname, ssid, ap, wired, guest, time, msg}`; `type` is `connected`, `disconnected`, `roam`, `roam_radio`                              |
 | `client_count`             | int    | clients present, all networks                                                                                                                                                  |
 | `client_count/wireless`    | int    | wireless clients present                                                                                                                                                       |

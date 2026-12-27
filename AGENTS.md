@@ -24,7 +24,7 @@ Topic structure is `<name>/<function>/<item>`, `<name>` = `--name` (default `uni
 - `<name>/connected` — retained `0` (LWT) / `1` (broker only) / `2` (broker + controller: the last
   poll succeeded).
 - `<name>/status/<item>` — retained `{val, ts, lc}` (plain with `--no-json-payloads`). Items:
-  `client/<key>/present`, `client/<key>/details`, `client_count[/wireless|/wired]`,
+  `client/<key>/present`, `client/<key>/details`, `client/<key>/traffic` (opt-in, `--traffic`), `client_count[/wireless|/wired]`,
   `wifi/<ssid>/enabled`, `wifi/<ssid>/client_count`, `device/<key>/{online,led,clients,details}`.
   `event/client` is an **event** (not retained, object value with `type`).
 - `<name>/set/wifi/<ssid>/enabled`, `<name>/set/device/<key>/led` — the only commands.

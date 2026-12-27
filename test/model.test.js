@@ -1,7 +1,7 @@
 import {test, describe} from 'node:test';
 import assert from 'node:assert/strict';
 
-import {NetworkState, topicKey, normalizeMac, splitList} from '../lib/model.js';
+import {NetworkState, trafficRate, topicKey, normalizeMac, splitList} from '../lib/model.js';
 import {normalizeEvent} from '../lib/events.js';
 import sta from './fixtures/sta.json' with {type: 'json'};
 import devices from './fixtures/device.json' with {type: 'json'};
@@ -361,5 +361,35 @@ describe('presence edge cases', () => {
         const v = items(state.applyEvent({...evt('disconnected'), mac: 'aa:bb:cc:dd:ee:99', hostname: 'stranger'}));
         assert.equal(v['client/stranger/present'], false);
         assert.equal(state.nextExpiry(), null);
+    });
+});
+
+describe('traffic', () => {
+    const cam = (over) => ({mac: '02:00:00:00:00:01', hostname: 'cam', is_wired: false, ...over});
+
+    test('rates come from the counters and the time the controller got them', () => {
+        const state = new NetworkState({now: clock(), traffic: true});
+        const first = items(state.applyClients([cam({tx_bytes: 0, rx_bytes: 1000, last_seen: 100})]));
+        assert.equal('client/cam/traffic' in first, false);
+        const next = {tx_bytes: 25000, rx_bytes: 2501000, last_seen: 120};
+        assert.deepEqual(items(state.applyClients([cam(next)])), {'client/cam/traffic': {down: 0.01, up: 1}});
+        // no new numbers: the rate stays
+        assert.deepEqual(items(state.applyClients([cam(next)])), {});
+        // counters that started again say nothing
+        assert.equal(trafficRate({tx: 9, rx: 9, at: 1}, {tx_bytes: 1, rx_bytes: 1, last_seen: 2}).rate, null);
+        assert.deepEqual(items(state.applyClients([]))['client/cam/traffic'], {down: 0, up: 0});
+    });
+
+    test('wired clients have none', () => {
+        const state = new NetworkState({now: clock(), traffic: true});
+        const wired = cam({is_wired: true, tx_bytes: 0, rx_bytes: 0, last_seen: 100});
+        state.applyClients([wired]);
+        assert.deepEqual(items(state.applyClients([{...wired, tx_bytes: 9e6, last_seen: 110}])), {});
+    });
+
+    test('off by default', () => {
+        const state = new NetworkState({now: clock()});
+        state.applyClients([cam({tx_bytes: 0, rx_bytes: 0, last_seen: 100})]);
+        assert.deepEqual(items(state.applyClients([cam({tx_bytes: 9e6, rx_bytes: 9e6, last_seen: 110})])), {});
     });
 });

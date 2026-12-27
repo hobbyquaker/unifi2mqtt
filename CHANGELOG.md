@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.1.0
+
+### Added
+
+- **`--traffic`**: how much each wireless client transfers, as `client/<key>/traffic` with `{down, up}` in Mbit/s, seen
+  from the client. Off by default, because these items change with every poll. Computed from the controller's byte counters
+  and its `last_seen`; checked on a self-hosted controller 9.1 against the counters of a router and a switch. Wired
+  clients have none. The sum of the clients is what an access point carries; the controller's own counter of the access
+  point was 15 % too low there and is not published.
+
 ## 2.0.7
 
 ### Security
