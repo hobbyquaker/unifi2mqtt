@@ -26,7 +26,7 @@ Topic structure is `<name>/<function>/<item>`, `<name>` = `--name` (default `uni
 - `<name>/status/<item>` — retained `{val, ts, lc}` (plain with `--no-json-payloads`). Items:
   `client/<key>/present`, `client/<key>/details`, `client/<key>/traffic` (opt-in, `--traffic`), `client_count[/wireless|/wired]`,
   `wifi/<ssid>/enabled`, `wifi/<ssid>/client_count`, `device/<key>/{online,led,clients,details}`,
-  `device/<key>/port/<n>/{up,details,poe}` (opt-in, `--ports`), `device/<key>/port/<n>/poe_enabled` (opt-in, `--poe-control`).
+  `device/<key>/port/<n>/{up,details,poe}` (opt-in, `--ports`), `device/<key>/system` (opt-in, `--system-stats`), `device/<key>/port/<n>/poe_enabled` (opt-in, `--poe-control`).
   `event/client` is an **event** (not retained, object value with `type`).
 - `<name>/set/wifi/<ssid>/enabled`, `<name>/set/device/<key>/led`, `<name>/set/device/<key>/provision` and, with
   `--poe-control`, `<name>/set/device/<key>/port/<n>/{poe_enabled,power_cycle}` — the only commands.
@@ -57,6 +57,7 @@ items is a breaking change — document in CHANGELOG (migration table) and READM
   oddly typed fields are left out). `test/fixtures/switch.json` is hand-written after the recorded US-16-150W
   response and the types in aiounifi; no switch was at hand. A user confirmed both options on a UDM Pro
   (Network 10.6.109) with USW switches (#24).
+- `lib/system.js` — `readSystem()`: CPU, memory and temperatures of a device, pure, as distrustful as the ports.
 - `lib/hadiscovery.js` — `discoveryModel()`: array of device blocks (bridge, one per UniFi device,
   one per client) via the core's `entity()`.
 - `lib/install.js` — the core installer (`createInstaller`) wired to unifi2mqtt.

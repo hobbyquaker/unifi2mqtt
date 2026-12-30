@@ -62,6 +62,7 @@ const state = new NetworkState({
     traffic: config.traffic,
     ports: config.ports,
     poeControl: config.poeControl,
+    systemStats: config.systemStats,
 });
 
 const RETAINED_SET_MS = 3000; // port commands this soon after a broker connect are not obeyed

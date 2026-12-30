@@ -14,8 +14,11 @@
   the PoE mode the port had; the settings of the other ports are written back as they were read; the uplink port is
   refused. In Home Assistant a switch and a button per PoE port, disabled at first. Switching a port off cuts the power
   of whatever hangs on it ([#24](https://github.com/hobbyquaker/unifi2mqtt/issues/24)).
+- **`--system-stats`**: CPU, memory and temperatures of every device as `device/<key>/system`, in Home Assistant a sensor
+  for each. Off by default, because the values change with every poll; no further request to the controller
+  ([#25](https://github.com/hobbyquaker/unifi2mqtt/issues/25), suggested by @RlfSt).
 
-Thanks to @RlfSt, who tested both on a UDM Pro (Network 10.6.109) with a USW Flex, USW Enterprise 8,
+Thanks to @RlfSt, who tested the first two on a UDM Pro (Network 10.6.109) with a USW Flex, USW Enterprise 8,
 USW Pro 24 PoE and USW Lite 8 — there is no UniFi switch here to test with.
 
 ## 2.1.0

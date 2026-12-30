@@ -52,6 +52,7 @@ unifi2mqtt --controller https://192.168.1.1 --username unifi2mqtt --password s3c
 | `--traffic`                          | off                | publish how much each wireless client transfers, as `client/<key>/traffic`; changes with every poll                     |
 | `--ports`                            | off                | publish link, speed and PoE values of every switch port, as `device/<key>/port/<n>/…`: two to three more items per port |
 | `--poe-control`                      | off                | allow to switch and power-cycle the PoE of switch ports, see [PoE control](#poe-control)                                |
+| `--system-stats`                     | off                | publish CPU, memory and temperature of every device, as `device/<key>/system`; changes with every poll                  |
 | `--publish-raw`                      | off                | additionally publish every websocket frame of the controller as `<name>/raw`                                            |
 | `-u, --mqtt-url`                     | `mqtt://localhost` | broker URL, see [MQTT.js](https://github.com/mqttjs/MQTT.js#connect-using-a-url)                                        |
 | `--mqtt-username`, `--mqtt-password` |                    | broker credentials                                                                                                      |
@@ -151,6 +152,7 @@ events — only when the value changed. Every status is `{"val": <value>, "ts": 
 | `device/<key>/led`                  | string | `on`, `off` or `default` (site setting) — settable                                                                                                                             |
 | `device/<key>/clients`              | int    | clients on this device                                                                                                                                                         |
 | `device/<key>/details`              | object | `{mac, name, model, type, ip, version}`                                                                                                                                        |
+| `device/<key>/system`               | object | with `--system-stats`: `{cpu, mem, temperature, temperatures}` in % and °C, see below                                                                                          |
 | `device/<key>/port/<n>/up`          | bool   | with `--ports`: the port has a link                                                                                                                                            |
 | `device/<key>/port/<n>/details`     | object | with `--ports`: `{name, enabled, speed, full_duplex, uplink}` — `speed` in Mbit/s, `0` without a link                                                                          |
 | `device/<key>/port/<n>/poe`         | object | with `--ports`, PoE ports: `{mode, active, good, class, power, voltage, current}` in W, V and mA                                                                               |
@@ -174,6 +176,15 @@ client disappears (`present: false`) when a disconnect event arrives or a poll n
 it — immediately with the default `--presence-timeout 0`, or after that many seconds without a
 sighting, which smooths phones that drop off the WLAN for a moment. Devices and WLANs are polled
 with the clients; device events (adopted, restarted, …) trigger an extra refresh.
+
+**CPU, memory and temperature** (`--system-stats`) come with the same device poll, for access points,
+switches and gateways. `temperature` is there when the device has a sensor, `temperatures` when it reports
+several, by their names; what a device does not report is left out, and while it is offline the last
+values stay:
+
+```
+unifi/status/device/Gateway/system  {"val":{"cpu":12,"mem":71.3,"temperature":48,"temperatures":{"Local":48.3,"CPU":66.2}},"ts":…,"lc":…}
+```
 
 **Ports** (`--ports`) come with the device poll, without a further request to the controller, and only
 what changed is published. The rate is `--poll-interval`; `--poll-interval 30` gives new values every
@@ -258,7 +269,7 @@ MQTT discovery is on by default (HA ≥ 2024.11, device-based discovery). The co
 appears as a device with client count sensors and one switch (enabled) + one sensor (clients) per
 WLAN. Every access point, switch and gateway is its own device (linked via the bridge) with a
 connectivity sensor, an LED select (`on`/`off`/`default`) and a client count; with `--ports` also the
-link of every port and the power of every PoE port. `--poe-control` adds a switch and a
+link of every port and the power of every PoE port, with `--system-stats` CPU, memory and temperatures. `--poe-control` adds a switch and a
 power cycle button per PoE port; both are disabled until you enable them in Home Assistant. Every client is a
 device with a `device_tracker` entity (`source_type: router`, `home`/`not_home`) whose attributes
 are the client's details (mac, ip, ssid, ap, …); `--no-ha-clients` skips the clients,
