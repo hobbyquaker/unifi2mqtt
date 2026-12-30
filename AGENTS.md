@@ -55,7 +55,8 @@ items is a breaking change — document in CHANGELOG (migration table) and READM
   `UnifiController.portCommand()` runs them one at a time on a freshly read device. **Never try them on a
   controller that is not yours to break.** `readPorts()`: a device's `port_table` as port items, pure and distrustful (missing or
   oddly typed fields are left out). `test/fixtures/switch.json` is hand-written after the recorded US-16-150W
-  response and the types in aiounifi; no switch was at hand.
+  response and the types in aiounifi; no switch was at hand. A user confirmed both options on a UDM Pro
+  (Network 10.6.109) with USW switches (#24).
 - `lib/hadiscovery.js` — `discoveryModel()`: array of device blocks (bridge, one per UniFi device,
   one per client) via the core's `entity()`.
 - `lib/install.js` — the core installer (`createInstaller`) wired to unifi2mqtt.

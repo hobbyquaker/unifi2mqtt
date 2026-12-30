@@ -189,8 +189,9 @@ unifi/status/device/Switch_Rack/port/3/poe      {"val":{"mode":"auto","active":t
 `mode` is the setting (`auto`, `off`, `pasv24`, `passthrough`), `active` whether the port supplies power;
 a field the controller does not report is left out. `<n>` is the port number of the controller; every
 device that reports numbered ports has them, an access point or a Dream Machine too. While a switch is
-offline its ports keep their last values — look at `device/<key>/online` as well. The fields follow what
-other open source clients read and recorded; **not yet confirmed on a real switch**.
+offline its ports keep their last values — look at `device/<key>/online` as well. Confirmed by a
+user on a UDM Pro with Network 10.6.109 and the switches USW Flex, USW Enterprise 8, USW Pro 24 PoE and
+USW Lite 8 (firmware 7.6.11).
 
 ### `<name>/set/<item>`
 
@@ -218,8 +219,8 @@ The status is re-read from the controller after the command; a rejected command 
 > another switch — and of everything that is reached through it. If the controller, the broker or this
 > adapter is reached that way, nothing here can switch it on again.
 >
-> **Not yet confirmed on real hardware.** It is built after what other open source clients send and
-> tested against recorded data only. Try it on a port where nothing important hangs.
+> The same user confirmed switching off and on and the power cycle on single ports. Try it first on a
+> port where nothing important hangs.
 
 It is off by default and an option of its own: `--ports` alone cannot switch anything. With
 `--poe-control`, whoever may publish to `<name>/set/#` can cut the power, so give the broker accounts and
