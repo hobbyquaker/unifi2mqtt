@@ -18,7 +18,7 @@
   for each. Off by default, because the values change with every poll; no further request to the controller
   ([#25](https://github.com/hobbyquaker/unifi2mqtt/issues/25), suggested by @RlfSt).
 
-Thanks to @RlfSt, who tested the first two on a UDM Pro (Network 10.6.109) with a USW Flex, USW Enterprise 8,
+Thanks to @RlfSt, who tested all three on a UDM Pro (Network 10.6.109) with a USW Flex, USW Enterprise 8,
 USW Pro 24 PoE and USW Lite 8 — there is no UniFi switch here to test with.
 
 ## 2.1.0

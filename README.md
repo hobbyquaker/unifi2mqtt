@@ -230,7 +230,8 @@ The status is re-read from the controller after the command; a rejected command 
 > another switch — and of everything that is reached through it. If the controller, the broker or this
 > adapter is reached that way, nothing here can switch it on again.
 >
-> The same user confirmed switching off and on and the power cycle on single ports. Try it first on a
+> The same user confirmed switching off and on and the power cycle on single ports;
+> the other ports kept their settings. Try it first on a
 > port where nothing important hangs.
 
 It is off by default and an option of its own: `--ports` alone cannot switch anything. With
