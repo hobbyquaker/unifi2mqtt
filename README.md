@@ -51,6 +51,7 @@ unifi2mqtt --controller https://192.168.1.1 --username unifi2mqtt --password s3c
 | `--ha-clients`                       | on                 | announce a `device_tracker` per client to Home Assistant; `--no-ha-clients` for controller and devices only             |
 | `--traffic`                          | off                | publish how much each wireless client transfers, as `client/<key>/traffic`; changes with every poll                     |
 | `--ports`                            | off                | publish link, speed and PoE values of every switch port, as `device/<key>/port/<n>/…`: two to three more items per port |
+| `--poe-control`                      | off                | allow to switch and power-cycle the PoE of switch ports, see [PoE control](#poe-control)                                |
 | `--publish-raw`                      | off                | additionally publish every websocket frame of the controller as `<name>/raw`                                            |
 | `-u, --mqtt-url`                     | `mqtt://localhost` | broker URL, see [MQTT.js](https://github.com/mqttjs/MQTT.js#connect-using-a-url)                                        |
 | `--mqtt-username`, `--mqtt-password` |                    | broker credentials                                                                                                      |
@@ -135,24 +136,25 @@ Retained status reports (except events), published after every poll and instantl
 events — only when the value changed. Every status is `{"val": <value>, "ts": <ms received>,
 "lc": <ms last changed>}`; with `--no-json-payloads` the plain value (objects as JSON).
 
-| item                            | type   | notes                                                                                                                                                                          |
-| ------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `client/<key>/present`          | bool   | `true` while the controller lists the client (or a connect event arrived), `false` after a disconnect or a poll without it (see below)                                         |
-| `client/<key>/details`          | object | `{mac, name, hostname, ip, wired, ssid, band, channel, ap, network}` — `band` is `2.4 GHz` / `5 GHz` / `6 GHz`, `ap` the access point / switch name, `null` fields are unknown |
-| `client/<key>/traffic`          | object | with `--traffic`, wireless clients: `{down, up}` in Mbit/s, seen from the client                                                                                               |
-| `event/client`                  | object | **not retained**: `{type, client, mac, hostname, ssid, ap, wired, guest, time, msg}`; `type` is `connected`, `disconnected`, `roam`, `roam_radio`                              |
-| `client_count`                  | int    | clients present, all networks                                                                                                                                                  |
-| `client_count/wireless`         | int    | wireless clients present                                                                                                                                                       |
-| `client_count/wired`            | int    | wired clients present                                                                                                                                                          |
-| `wifi/<ssid>/enabled`           | bool   | WLAN enabled — settable                                                                                                                                                        |
-| `wifi/<ssid>/client_count`      | int    | clients on this SSID                                                                                                                                                           |
-| `device/<key>/online`           | bool   | access point / switch / gateway is connected to the controller                                                                                                                 |
-| `device/<key>/led`              | string | `on`, `off` or `default` (site setting) — settable                                                                                                                             |
-| `device/<key>/clients`          | int    | clients on this device                                                                                                                                                         |
-| `device/<key>/details`          | object | `{mac, name, model, type, ip, version}`                                                                                                                                        |
-| `device/<key>/port/<n>/up`      | bool   | with `--ports`: the port has a link                                                                                                                                            |
-| `device/<key>/port/<n>/details` | object | with `--ports`: `{name, enabled, speed, full_duplex, uplink}` — `speed` in Mbit/s, `0` without a link                                                                          |
-| `device/<key>/port/<n>/poe`     | object | with `--ports`, PoE ports: `{mode, active, good, class, power, voltage, current}` in W, V and mA                                                                               |
+| item                                | type   | notes                                                                                                                                                                          |
+| ----------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `client/<key>/present`              | bool   | `true` while the controller lists the client (or a connect event arrived), `false` after a disconnect or a poll without it (see below)                                         |
+| `client/<key>/details`              | object | `{mac, name, hostname, ip, wired, ssid, band, channel, ap, network}` — `band` is `2.4 GHz` / `5 GHz` / `6 GHz`, `ap` the access point / switch name, `null` fields are unknown |
+| `client/<key>/traffic`              | object | with `--traffic`, wireless clients: `{down, up}` in Mbit/s, seen from the client                                                                                               |
+| `event/client`                      | object | **not retained**: `{type, client, mac, hostname, ssid, ap, wired, guest, time, msg}`; `type` is `connected`, `disconnected`, `roam`, `roam_radio`                              |
+| `client_count`                      | int    | clients present, all networks                                                                                                                                                  |
+| `client_count/wireless`             | int    | wireless clients present                                                                                                                                                       |
+| `client_count/wired`                | int    | wired clients present                                                                                                                                                          |
+| `wifi/<ssid>/enabled`               | bool   | WLAN enabled — settable                                                                                                                                                        |
+| `wifi/<ssid>/client_count`          | int    | clients on this SSID                                                                                                                                                           |
+| `device/<key>/online`               | bool   | access point / switch / gateway is connected to the controller                                                                                                                 |
+| `device/<key>/led`                  | string | `on`, `off` or `default` (site setting) — settable                                                                                                                             |
+| `device/<key>/clients`              | int    | clients on this device                                                                                                                                                         |
+| `device/<key>/details`              | object | `{mac, name, model, type, ip, version}`                                                                                                                                        |
+| `device/<key>/port/<n>/up`          | bool   | with `--ports`: the port has a link                                                                                                                                            |
+| `device/<key>/port/<n>/details`     | object | with `--ports`: `{name, enabled, speed, full_duplex, uplink}` — `speed` in Mbit/s, `0` without a link                                                                          |
+| `device/<key>/port/<n>/poe`         | object | with `--ports`, PoE ports: `{mode, active, good, class, power, voltage, current}` in W, V and mA                                                                               |
+| `device/<key>/port/<n>/poe_enabled` | bool   | with `--poe-control`, PoE ports: PoE is not switched off — settable                                                                                                            |
 
 `<key>` of a client is, with the default `--client-key name`, the alias set in the controller,
 else the hostname, else the mac address (`--client-key hostname` / `mac` to choose). A client that
@@ -194,11 +196,13 @@ other open source clients read and recorded; **not yet confirmed on a real switc
 
 Change requests. Payload is a plain value or mqtt-smarthome style JSON (`{"val": true}`).
 
-| topic                               | payload                                                                                               |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `<name>/set/wifi/<ssid>/enabled`    | `true`/`false`, `1`/`0`, `on`/`off`                                                                   |
-| `<name>/set/device/<key>/led`       | `on`, `off`, `default` (booleans map to on/off)                                                       |
-| `<name>/set/device/<key>/provision` | any payload — force-provision the device (`cmd/devmgr`), for an AP that did not pick up a WLAN change |
+| topic                                          | payload                                                                                               |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `<name>/set/wifi/<ssid>/enabled`               | `true`/`false`, `1`/`0`, `on`/`off`                                                                   |
+| `<name>/set/device/<key>/led`                  | `on`, `off`, `default` (booleans map to on/off)                                                       |
+| `<name>/set/device/<key>/provision`            | any payload — force-provision the device (`cmd/devmgr`), for an AP that did not pick up a WLAN change |
+| `<name>/set/device/<key>/port/<n>/poe_enabled` | `true`/`false`, `1`/`0`, `on`/`off` — with `--poe-control`                                            |
+| `<name>/set/device/<key>/port/<n>/power_cycle` | `true` — with `--poe-control`, takes the power away for a moment                                      |
 
 ```
 mosquitto_pub -t unifi/set/wifi/Guests/enabled -m false
@@ -207,6 +211,39 @@ mosquitto_pub -t unifi/set/device/AP_Living_Room/led -m off
 
 The status is re-read from the controller after the command; a rejected command is logged at
 `warn`.
+
+### PoE control
+
+> **Switching a port off cuts the power of whatever hangs on it** — an access point, a camera, a phone,
+> another switch — and of everything that is reached through it. If the controller, the broker or this
+> adapter is reached that way, nothing here can switch it on again.
+>
+> **Not yet confirmed on real hardware.** It is built after what other open source clients send and
+> tested against recorded data only. Try it on a port where nothing important hangs.
+
+It is off by default and an option of its own: `--ports` alone cannot switch anything. With
+`--poe-control`, whoever may publish to `<name>/set/#` can cut the power, so give the broker accounts and
+ACLs. The controller user needs an admin role that may change devices; a read-only account, which is
+enough for everything under `status`, is not.
+
+```
+mosquitto_pub -t unifi/set/device/Switch_Rack/port/3/poe_enabled -m false
+mosquitto_pub -t unifi/set/device/Switch_Rack/port/3/power_cycle -m true
+```
+
+- `true` restores the PoE mode the port had before (`auto`, `pasv24`, `passthrough`). It is kept in the
+  retained status of the switched-off port (`"unifi":{"poe_mode":"pasv24"}`), so a restart does not lose
+  it. When it is unknown — the port was off already, or `--no-json-payloads` and a restart — the port gets
+  `auto`, or `passthrough` when that is all it can do; passive 24 V is never guessed.
+- The controller keeps the settings of all ports of a switch in one list. The adapter reads it right
+  before a change, changes the PoE mode of the one port and writes everything else back as it was. Do not
+  edit ports in the controller at the very same moment.
+- Refused, with a log line that says why: a port without PoE, the uplink of the switch (switching off and
+  power cycle), a switch that is offline, a power cycle on a port that supplies no power, and any data of
+  the controller that does not look as expected.
+- Never publish these with the retain flag. The broker would deliver them again on every connect; the
+  adapter ignores port commands in the first three seconds after connecting for that reason.
+- The status follows with the poll in which the controller reports the change.
 
 ### `<name>/raw`
 
@@ -220,7 +257,8 @@ MQTT discovery is on by default (HA ≥ 2024.11, device-based discovery). The co
 appears as a device with client count sensors and one switch (enabled) + one sensor (clients) per
 WLAN. Every access point, switch and gateway is its own device (linked via the bridge) with a
 connectivity sensor, an LED select (`on`/`off`/`default`) and a client count; with `--ports` also the
-link of every port and the power of every PoE port. Every client is a
+link of every port and the power of every PoE port. `--poe-control` adds a switch and a
+power cycle button per PoE port; both are disabled until you enable them in Home Assistant. Every client is a
 device with a `device_tracker` entity (`source_type: router`, `home`/`not_home`) whose attributes
 are the client's details (mac, ip, ssid, ap, …); `--no-ha-clients` skips the clients,
 `--clients` limits them. Availability follows `<name>/connected`.

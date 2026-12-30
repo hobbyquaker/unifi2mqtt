@@ -9,6 +9,11 @@
   to the controller, new values with every `--poll-interval`. **Not yet confirmed on a real switch.**
   ([#24](https://github.com/hobbyquaker/unifi2mqtt/issues/24), suggested by @RlfSt with a patch that showed the
   way — thank you!)
+- **`--poe-control`**: switch the PoE of a switch port on and off (`set/device/<key>/port/<n>/poe_enabled`, with the same
+  item under `status`) and power-cycle it (`…/power_cycle`). An option of its own, off by default. Switching on restores
+  the PoE mode the port had; the settings of the other ports are written back as they were read; the uplink port is
+  refused. In Home Assistant a switch and a button per PoE port, disabled at first. **Not yet confirmed on real
+  hardware: try it on a port where nothing important hangs** ([#24](https://github.com/hobbyquaker/unifi2mqtt/issues/24)).
 
 ## 2.1.0
 

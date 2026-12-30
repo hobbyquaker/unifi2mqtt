@@ -9,6 +9,7 @@ import {UnifiController} from './lib/unifi.js';
 import {EventStream} from './lib/events.js';
 import {NetworkState} from './lib/model.js';
 import {discoveryModel} from './lib/hadiscovery.js';
+import {parsePortCommand} from './lib/ports.js';
 import {retryDelay} from './lib/retry.js';
 
 handleInstall(config);
@@ -36,6 +37,9 @@ const adapter = createAdapter({
         }),
     onSet: handleSet,
     onShutdown: shutdownDevice,
+    onMqttConnect: () => {
+        mqttConnectedAt = Date.now();
+    },
     // what a previous run left retained on the broker: reconciled after the first poll
     readback: true,
 });
@@ -57,7 +61,10 @@ const state = new NetworkState({
     presenceTimeout: config.presenceTimeout,
     traffic: config.traffic,
     ports: config.ports,
+    poeControl: config.poeControl,
 });
+
+const RETAINED_SET_MS = 3000; // port commands this soon after a broker connect are not obeyed
 
 let stream = null;
 let pollTimer = null;
@@ -66,6 +73,7 @@ let discoveryTimer = null;
 let polling = false;
 let lastError = null;
 let rateLimited = 0; // consecutive logins the controller answered with 429
+let mqttConnectedAt = 0;
 let reconciled = false; // the retained leftovers of a previous run were cleared
 
 /*
@@ -76,8 +84,8 @@ function apply({changes, clear, discovery}) {
     for (const item of clear) {
         clearStatus(item);
     }
-    for (const {item, value, retain} of changes) {
-        pubStatus(item, value, {retain: retain !== false});
+    for (const {item, value, retain, extra} of changes) {
+        pubStatus(item, value, {retain: retain !== false, ...(extra && {extra})});
     }
     if (discovery) {
         scheduleDiscovery();
@@ -156,6 +164,10 @@ async function poll() {
             controller.clients(),
         ]);
         log.debug('unifi got', devices.length, 'devices,', wlans.length, 'wlans,', clients.length, 'clients');
+        if (config.poeControl && !reconciled) {
+            // the modes of ports that were switched off by a previous run, before their status is replaced
+            state.restorePoeModes(await adapter.readbackDone());
+        }
         apply(state.applyDevices(devices));
         apply(state.applyWlans(wlans));
         apply(state.applyClients(clients));
@@ -315,7 +327,30 @@ async function handleSet(parts, value, topic) {
         return;
     }
 
+    const command = config.poeControl ? parsePortCommand(parts, value) : null;
+    if (command) {
+        await handlePortCommand(command);
+        return;
+    }
+
     throw new Error(`unknown item ${parts.join('/')}`);
+}
+
+async function handlePortCommand({key, port, action, on}) {
+    // the broker delivers a retained set message on every connect, and that would cut the power again
+    if (Date.now() - mqttConnectedAt < RETAINED_SET_MS) {
+        throw new Error('ignored right after connecting to the broker (a retained message?)');
+    }
+    const {id, name, earlierMode} = state.portTarget(key, port);
+    if (action === 'power_cycle') {
+        await controller.powerCyclePort(id, port);
+        log.info('unifi device', name, 'port', port, 'poe power cycle');
+    } else if (await controller.setPortPoe(id, port, on, earlierMode)) {
+        log.info('unifi device', name, 'port', port, 'poe', on ? 'on' : 'off');
+    } else {
+        log.info('unifi device', name, 'port', port, 'poe is already', on ? 'on' : 'off');
+    }
+    await refreshDevices();
 }
 
 /*

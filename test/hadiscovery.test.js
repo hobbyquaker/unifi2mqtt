@@ -172,4 +172,19 @@ describe('discoveryModel', () => {
         const plain = announced({ports: true}, {jsonPayloads: false}).components;
         assert.equal(plain.port_3_poe_power.val_tpl, '{{ value_json.power | default(none) }}');
     });
+
+    test('poe control: a switch and a button per PoE port, off by default, none for the uplink', () => {
+        const c = announced({poeControl: true}).components;
+        assert.deepEqual(
+            Object.keys(c).slice(3),
+            [2, 3, 4].flatMap((n) => [`port_${n}_poe_enabled`, `port_${n}_power_cycle`]),
+        );
+        assert.equal(c.port_3_poe_enabled.stat_t, 'unifi/status/device/Switch_Rack/port/3/poe_enabled');
+        assert.equal(c.port_3_poe_enabled.cmd_t, 'unifi/set/device/Switch_Rack/port/3/poe_enabled');
+        assert.equal(c.port_3_poe_enabled.en, false);
+        assert.equal(c.port_3_power_cycle.p, 'button');
+        assert.equal(c.port_3_power_cycle.cmd_t, 'unifi/set/device/Switch_Rack/port/3/power_cycle');
+        assert.equal(c.port_3_power_cycle.pl_prs, 'true');
+        assert.equal(c.port_3_power_cycle.stat_t, undefined);
+    });
 });

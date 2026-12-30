@@ -509,7 +509,8 @@ describe('ports', () => {
                 },
             ],
         });
-        assert.deepEqual(port, {index: 1, name: 'Port 1', items: {details: {name: 'Port 1'}, poe: {}}});
+        assert.deepEqual(port.items, {details: {name: 'Port 1'}, poe: {}});
+        assert.equal(port.mode, null);
         // a port without a link has no speed
         assert.equal(readPorts({port_table: [{port_idx: 1, up: false, speed: 1000}]})[0].items.details.speed, 0);
         // PoE only where the controller says so

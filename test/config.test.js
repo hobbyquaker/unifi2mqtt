@@ -51,6 +51,7 @@ describe('config schema', () => {
         assert.equal(p['ha-clients'].default, true);
         assert.equal(p['publish-raw'].default, false);
         assert.equal(p.ports.default, false);
+        assert.equal(p['poe-control'].default, false);
         assert.equal(p.ports['x-env'], 'UNIFI2MQTT_PORTS');
         assert.equal(p.clients.type, 'array');
         assert.equal(p.name.default, 'unifi');

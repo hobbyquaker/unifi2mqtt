@@ -26,9 +26,10 @@ Topic structure is `<name>/<function>/<item>`, `<name>` = `--name` (default `uni
 - `<name>/status/<item>` — retained `{val, ts, lc}` (plain with `--no-json-payloads`). Items:
   `client/<key>/present`, `client/<key>/details`, `client/<key>/traffic` (opt-in, `--traffic`), `client_count[/wireless|/wired]`,
   `wifi/<ssid>/enabled`, `wifi/<ssid>/client_count`, `device/<key>/{online,led,clients,details}`,
-  `device/<key>/port/<n>/{up,details,poe}` (opt-in, `--ports`).
+  `device/<key>/port/<n>/{up,details,poe}` (opt-in, `--ports`), `device/<key>/port/<n>/poe_enabled` (opt-in, `--poe-control`).
   `event/client` is an **event** (not retained, object value with `type`).
-- `<name>/set/wifi/<ssid>/enabled`, `<name>/set/device/<key>/led` — the only commands.
+- `<name>/set/wifi/<ssid>/enabled`, `<name>/set/device/<key>/led`, `<name>/set/device/<key>/provision` and, with
+  `--poe-control`, `<name>/set/device/<key>/port/<n>/{poe_enabled,power_cycle}` — the only commands.
 - `<name>/raw` — every websocket frame, opt-in (`--publish-raw`).
 - `<name>/info`, `<name>/maintenance/set/{loglevel,restart}` — from the core.
 
@@ -50,7 +51,9 @@ items is a breaking change — document in CHANGELOG (migration table) and READM
 - `lib/model.js` — `NetworkState`: the pure network model. Feed `applyClients()`, `applyEvent()`,
   `applyDevices()`, `applyWlans()`, `expire()`; get `{changes, clear, discovery}` back. Only
   changed values are reported (JSON compare per item). Presence rules live here.
-- `lib/ports.js` — `readPorts()`: a device's `port_table` as port items, pure and distrustful (missing or
+- `lib/ports.js` — `poeOverrides()` / `checkPowerCycle()`: what may be written for a port, or an error;
+  `UnifiController.portCommand()` runs them one at a time on a freshly read device. **Never try them on a
+  controller that is not yours to break.** `readPorts()`: a device's `port_table` as port items, pure and distrustful (missing or
   oddly typed fields are left out). `test/fixtures/switch.json` is hand-written after the recorded US-16-150W
   response and the types in aiounifi; no switch was at hand.
 - `lib/hadiscovery.js` — `discoveryModel()`: array of device blocks (bridge, one per UniFi device,
