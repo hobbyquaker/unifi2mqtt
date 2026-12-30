@@ -56,6 +56,7 @@ const state = new NetworkState({
     clients: config.clients,
     presenceTimeout: config.presenceTimeout,
     traffic: config.traffic,
+    ports: config.ports,
 });
 
 let stream = null;

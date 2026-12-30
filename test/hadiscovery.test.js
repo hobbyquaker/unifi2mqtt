@@ -4,6 +4,8 @@ import {devicePayload} from 'mqtt-interfaces-core';
 import {VALUE_TEMPLATE} from 'mqtt-interfaces-core/hadiscovery';
 
 import {discoveryModel} from '../lib/hadiscovery.js';
+import {NetworkState} from '../lib/model.js';
+import switches from './fixtures/switch.json' with {type: 'json'};
 
 const pkg = {name: 'unifi2mqtt', version: '2.0.0', homepage: 'https://example.invalid'};
 
@@ -142,5 +144,32 @@ describe('discoveryModel', () => {
         assert.equal(bridge.id, 'unifi2mqtt_my_unifi');
         assert.equal(bridge.device.hw, 'site office');
         assert.equal(publish(bridge, 'my unifi', 'ha').topic, 'ha/device/unifi2mqtt_my_unifi/config');
+    });
+
+    /** What is announced for the fixture's switch under these options of the model. */
+    function announced(options, more = {}) {
+        const state = new NetworkState(options);
+        state.applyDevices(switches);
+        return discoveryModel({name: 'unifi', devices: state.deviceList(), ...more})[1];
+    }
+
+    test('ports: nothing without the option', () => {
+        assert.deepEqual(Object.keys(announced({}).components), ['online', 'led', 'clients']);
+    });
+
+    test('ports: link and PoE power, ids without names', () => {
+        const c = announced({ports: true}).components;
+        assert.equal(c.port_3_up.name, 'Port 3 AP Attic link');
+        assert.equal(c.port_1_up.name, 'Port 1 link');
+        assert.equal(c.port_3_up.uniq_id, 'unifi2mqtt_unifi_dev_788a20000003_port_3_up');
+        assert.equal(c.port_3_up.stat_t, 'unifi/status/device/Switch_Rack/port/3/up');
+        assert.equal(c.port_3_up.dev_cla, 'connectivity');
+        assert.equal(c.port_3_poe_power.stat_t, 'unifi/status/device/Switch_Rack/port/3/poe');
+        assert.equal(c.port_3_poe_power.val_tpl, '{{ value_json.val.power | default(none) }}');
+        assert.equal(c.port_3_poe_power.unit_of_meas, 'W');
+        assert.equal(c.port_17_poe_power, undefined);
+        assert.ok(Object.values(c).every((x) => x === c.led || !('cmd_t' in x)));
+        const plain = announced({ports: true}, {jsonPayloads: false}).components;
+        assert.equal(plain.port_3_poe_power.val_tpl, '{{ value_json.power | default(none) }}');
     });
 });

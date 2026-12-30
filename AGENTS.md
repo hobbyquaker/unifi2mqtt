@@ -25,7 +25,8 @@ Topic structure is `<name>/<function>/<item>`, `<name>` = `--name` (default `uni
   poll succeeded).
 - `<name>/status/<item>` — retained `{val, ts, lc}` (plain with `--no-json-payloads`). Items:
   `client/<key>/present`, `client/<key>/details`, `client/<key>/traffic` (opt-in, `--traffic`), `client_count[/wireless|/wired]`,
-  `wifi/<ssid>/enabled`, `wifi/<ssid>/client_count`, `device/<key>/{online,led,clients,details}`.
+  `wifi/<ssid>/enabled`, `wifi/<ssid>/client_count`, `device/<key>/{online,led,clients,details}`,
+  `device/<key>/port/<n>/{up,details,poe}` (opt-in, `--ports`).
   `event/client` is an **event** (not retained, object value with `type`).
 - `<name>/set/wifi/<ssid>/enabled`, `<name>/set/device/<key>/led` — the only commands.
 - `<name>/raw` — every websocket frame, opt-in (`--publish-raw`).
@@ -49,6 +50,9 @@ items is a breaking change — document in CHANGELOG (migration table) and READM
 - `lib/model.js` — `NetworkState`: the pure network model. Feed `applyClients()`, `applyEvent()`,
   `applyDevices()`, `applyWlans()`, `expire()`; get `{changes, clear, discovery}` back. Only
   changed values are reported (JSON compare per item). Presence rules live here.
+- `lib/ports.js` — `readPorts()`: a device's `port_table` as port items, pure and distrustful (missing or
+  oddly typed fields are left out). `test/fixtures/switch.json` is hand-written after the recorded US-16-150W
+  response and the types in aiounifi; no switch was at hand.
 - `lib/hadiscovery.js` — `discoveryModel()`: array of device blocks (bridge, one per UniFi device,
   one per client) via the core's `entity()`.
 - `lib/install.js` — the core installer (`createInstaller`) wired to unifi2mqtt.

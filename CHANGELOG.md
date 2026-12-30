@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **`--ports`**: link, name, speed and PoE values of every switch port, as `device/<key>/port/<n>/up`, `/details` and
+  `/poe`, in Home Assistant the link and the PoE power. Off by default; without it nothing changes. No further request
+  to the controller, new values with every `--poll-interval`. **Not yet confirmed on a real switch.**
+  ([#24](https://github.com/hobbyquaker/unifi2mqtt/issues/24), suggested by @RlfSt with a patch that showed the
+  way — thank you!)
+
 ## 2.1.0
 
 ### Added

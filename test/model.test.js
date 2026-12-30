@@ -2,9 +2,11 @@ import {test, describe} from 'node:test';
 import assert from 'node:assert/strict';
 
 import {NetworkState, trafficRate, topicKey, normalizeMac, splitList} from '../lib/model.js';
+import {readPorts} from '../lib/ports.js';
 import {normalizeEvent} from '../lib/events.js';
 import sta from './fixtures/sta.json' with {type: 'json'};
 import devices from './fixtures/device.json' with {type: 'json'};
+import switches from './fixtures/switch.json' with {type: 'json'};
 import wlans from './fixtures/wlanconf.json' with {type: 'json'};
 import events from './fixtures/events.json' with {type: 'json'};
 
@@ -391,5 +393,166 @@ describe('traffic', () => {
         const state = new NetworkState({now: clock()});
         state.applyClients([cam({tx_bytes: 0, rx_bytes: 0, last_seen: 100})]);
         assert.deepEqual(items(state.applyClients([cam({tx_bytes: 9e6, rx_bytes: 9e6, last_seen: 110})])), {});
+    });
+});
+
+/** The fixture's switch with other fields, and ports by number: `rack({}, {3: {up: false}, 4: null})`. */
+function rack(over = {}, ports = {}) {
+    const [sw] = structuredClone(switches);
+    sw.port_table = sw.port_table.filter((p) => ports[p.port_idx] !== null).map((p) => ({...p, ...ports[p.port_idx]}));
+    return [{...sw, ...over}];
+}
+
+describe('ports', () => {
+    const base = 'device/Switch_Rack';
+
+    test('without the option a switch is what it was in 2.1.0', () => {
+        const state = new NetworkState({now: clock()});
+        const first = state.applyDevices(switches);
+        assert.deepEqual(first, {
+            changes: [
+                {item: `${base}/online`, value: true},
+                {item: `${base}/led`, value: 'default'},
+                {item: `${base}/clients`, value: 3},
+                {
+                    item: `${base}/details`,
+                    value: {
+                        mac: '78:8a:20:00:00:03',
+                        name: 'Switch Rack',
+                        model: 'US16P150',
+                        type: 'usw',
+                        ip: '192.168.1.12',
+                        version: '7.1.26.15869',
+                    },
+                },
+            ],
+            clear: [],
+            discovery: true,
+        });
+        assert.deepEqual(state.deviceList(), [
+            {
+                mac: '78:8a:20:00:00:03',
+                id: '5f1a0000000000000000d003',
+                key: 'Switch_Rack',
+                name: 'Switch Rack',
+                model: 'US16P150',
+                type: 'usw',
+                ip: '192.168.1.12',
+                version: '7.1.26.15869',
+                online: true,
+                led: 'default',
+                clients: 3,
+            },
+        ]);
+        const changed = rack({}, {1: null, 3: {up: false, poe_mode: 'off', name: 'x'}});
+        assert.deepEqual(state.applyDevices(changed), {changes: [], clear: [], discovery: false});
+        assert.deepEqual(state.applyDevices([]).clear, [
+            `${base}/online`,
+            `${base}/led`,
+            `${base}/clients`,
+            `${base}/details`,
+        ]);
+    });
+
+    test('link, details and poe of every port', () => {
+        const state = new NetworkState({now: clock(), ports: true});
+        const v = items(state.applyDevices(switches));
+        assert.equal(v[`${base}/port/3/up`], true);
+        assert.deepEqual(v[`${base}/port/3/details`], {
+            name: 'AP Attic',
+            enabled: true,
+            speed: 1000,
+            full_duplex: true,
+            uplink: false,
+        });
+        assert.deepEqual(v[`${base}/port/3/poe`], {
+            mode: 'auto',
+            active: true,
+            good: true,
+            class: 'Class 3',
+            power: 3.24,
+            voltage: 53.78,
+            current: 60.18,
+        });
+        assert.equal(v[`${base}/port/2/details`].name, 'Port 2');
+        assert.equal(v[`${base}/port/17/up`], false);
+        assert.equal(`${base}/port/17/poe` in v, false);
+        assert.equal(Object.keys(v).filter((i) => i.includes('/port/')).length, 14);
+    });
+
+    test('only what changed is published', () => {
+        const state = new NetworkState({now: clock(), ports: true});
+        state.applyDevices(switches);
+        assert.deepEqual(state.applyDevices(switches), {changes: [], clear: [], discovery: false});
+        const result = state.applyDevices(rack({}, {3: {poe_power: '3.30'}}));
+        assert.deepEqual(Object.keys(items(result)), [`${base}/port/3/poe`]);
+        assert.equal(result.discovery, false);
+        assert.equal(state.applyDevices(rack({}, {3: {name: 'AP Roof'}})).discovery, true);
+    });
+
+    test('missing and oddly typed fields are left out', () => {
+        const [port] = readPorts({
+            port_table: [
+                {
+                    port_idx: 1,
+                    name: 7,
+                    up: 'true',
+                    enable: 1,
+                    speed: '1000 Mbps',
+                    full_duplex: null,
+                    port_poe: true,
+                    poe_mode: 3,
+                    poe_enable: 'yes',
+                    poe_power: '',
+                    poe_voltage: 'n/a',
+                    poe_current: NaN,
+                },
+            ],
+        });
+        assert.deepEqual(port, {index: 1, name: 'Port 1', items: {details: {name: 'Port 1'}, poe: {}}});
+        // a port without a link has no speed
+        assert.equal(readPorts({port_table: [{port_idx: 1, up: false, speed: 1000}]})[0].items.details.speed, 0);
+        // PoE only where the controller says so
+        assert.equal(
+            'poe' in readPorts({port_table: [{port_idx: 1, port_poe: 'x', poe_mode: 'auto'}]})[0].items,
+            false,
+        );
+    });
+
+    test('no usable port table, no ports', () => {
+        const junk = [null, 1, 'x', [], {name: 'wan', up: true}, {port_idx: '1'}, {port_idx: 0}, {port_idx: 1.5}];
+        for (const table of [undefined, null, {}, 'x', [], junk]) {
+            assert.deepEqual(readPorts({port_table: table}), []);
+        }
+        assert.deepEqual(readPorts(undefined), []);
+        const twice = [
+            {port_idx: 1, up: true},
+            {port_idx: 1, up: false},
+        ];
+        assert.equal(readPorts({port_table: twice}).length, 1);
+        const state = new NetworkState({now: clock(), ports: true});
+        assert.equal(Object.keys(items(state.applyDevices(devices))).length, 8);
+    });
+
+    test('an offline switch without a port table keeps its last ports', () => {
+        const state = new NetworkState({now: clock(), ports: true});
+        state.applyDevices(switches);
+        const result = state.applyDevices(rack({state: 0, port_table: undefined}));
+        assert.deepEqual(items(result), {[`${base}/online`]: false});
+        assert.deepEqual(result.clear, []);
+        assert.equal(result.discovery, false);
+    });
+
+    test('ports that are gone, a renamed and a removed switch are cleared', () => {
+        const state = new NetworkState({now: clock(), ports: true});
+        state.applyDevices(switches);
+        const gone = state.applyDevices(rack({}, {17: null}));
+        assert.deepEqual(gone.clear, [`${base}/port/17/up`, `${base}/port/17/details`]);
+        assert.equal(gone.discovery, true);
+        const renamed = state.applyDevices(rack({name: 'Switch Cellar'}, {17: null}));
+        assert.ok(renamed.clear.includes(`${base}/port/3/poe`));
+        assert.equal(renamed.clear.length, 4 + 12);
+        assert.equal(items(renamed)['device/Switch_Cellar/port/3/up'], true);
+        assert.equal(state.applyDevices([]).clear.length, 4 + 12);
     });
 });

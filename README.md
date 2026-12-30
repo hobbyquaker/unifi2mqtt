@@ -36,32 +36,33 @@ need an admin). Cloud/SSO accounts and MFA do not work with the API.
 unifi2mqtt --controller https://192.168.1.1 --username unifi2mqtt --password s3cret -k --mqtt-url mqtt://broker
 ```
 
-| option                               | default            | description                                                                                                    |
-| ------------------------------------ | ------------------ | -------------------------------------------------------------------------------------------------------------- |
-| `-c, --controller`                   |                    | controller url, required: `https://<console>` (UniFi OS) or `https://<host>:8443` (legacy controller)          |
-| `--username`, `--password`           |                    | controller credentials, required: a local account without 2fa (not a Ubiquiti sso login)                       |
-| `--site`                             | `default`          | site id (the part after `/site/` in the controller url; not the display name)                                  |
-| `--mode`                             | `auto`             | api flavour: `unifi-os` (UDM, UDR, UCK G2, Cloud Gateway) or `legacy` (self-hosted controller); `auto` detects |
-| `-k, --insecure`                     | off                | accept the controller's tls certificate without validation (consoles ship self-signed certificates)            |
-| `--events`                           | on                 | subscribe to the controller's event websocket for instant client events; `--no-events` for polling only        |
-| `--poll-interval`                    | `60`               | seconds between polls of clients, devices and wlans (min 5)                                                    |
-| `--presence-timeout`                 | `0`                | seconds a client may be gone before it is reported absent (`0` = immediately)                                  |
-| `--clients`                          | all                | only publish these clients: mac addresses, names or hostnames, comma separated                                 |
-| `--client-key`                       | `name`             | how clients are named in topics: `name` (alias, else hostname, else mac), `hostname` or `mac`                  |
-| `--ha-clients`                       | on                 | announce a `device_tracker` per client to Home Assistant; `--no-ha-clients` for controller and devices only    |
-| `--traffic`                          | off                | publish how much each wireless client transfers, as `client/<key>/traffic`; changes with every poll            |
-| `--publish-raw`                      | off                | additionally publish every websocket frame of the controller as `<name>/raw`                                   |
-| `-u, --mqtt-url`                     | `mqtt://localhost` | broker URL, see [MQTT.js](https://github.com/mqttjs/MQTT.js#connect-using-a-url)                               |
-| `--mqtt-username`, `--mqtt-password` |                    | broker credentials                                                                                             |
-| `--mqtt-tls-ca`                      |                    | CA certificate file for `mqtts://`                                                                             |
-| `-n, --name`                         | `unifi`            | instance name, used as topic prefix                                                                            |
-| `--json-payloads`                    | on                 | status as `{"val", "ts", "lc"}` JSON; `--no-json-payloads` for plain values                                    |
-| `--ha-discovery`                     | on                 | Home Assistant MQTT discovery (`--no-ha-discovery` disables and clears it)                                     |
-| `--ha-prefix`                        | `homeassistant`    | discovery prefix                                                                                               |
-| `--maintenance`                      | on                 | accept `<name>/maintenance/set/{loglevel,restart}`; `--no-maintenance` disables                                |
-| `-v, --verbosity`                    | `info`             | `error`, `warn`, `info`, `debug`                                                                               |
-| `--install` / `--uninstall`          |                    | install/remove the systemd service `unifi2mqtt@<name>`                                                         |
-| `--config-schema`                    |                    | print the JSON Schema of all options and exit                                                                  |
+| option                               | default            | description                                                                                                             |
+| ------------------------------------ | ------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| `-c, --controller`                   |                    | controller url, required: `https://<console>` (UniFi OS) or `https://<host>:8443` (legacy controller)                   |
+| `--username`, `--password`           |                    | controller credentials, required: a local account without 2fa (not a Ubiquiti sso login)                                |
+| `--site`                             | `default`          | site id (the part after `/site/` in the controller url; not the display name)                                           |
+| `--mode`                             | `auto`             | api flavour: `unifi-os` (UDM, UDR, UCK G2, Cloud Gateway) or `legacy` (self-hosted controller); `auto` detects          |
+| `-k, --insecure`                     | off                | accept the controller's tls certificate without validation (consoles ship self-signed certificates)                     |
+| `--events`                           | on                 | subscribe to the controller's event websocket for instant client events; `--no-events` for polling only                 |
+| `--poll-interval`                    | `60`               | seconds between polls of clients, devices and wlans (min 5)                                                             |
+| `--presence-timeout`                 | `0`                | seconds a client may be gone before it is reported absent (`0` = immediately)                                           |
+| `--clients`                          | all                | only publish these clients: mac addresses, names or hostnames, comma separated                                          |
+| `--client-key`                       | `name`             | how clients are named in topics: `name` (alias, else hostname, else mac), `hostname` or `mac`                           |
+| `--ha-clients`                       | on                 | announce a `device_tracker` per client to Home Assistant; `--no-ha-clients` for controller and devices only             |
+| `--traffic`                          | off                | publish how much each wireless client transfers, as `client/<key>/traffic`; changes with every poll                     |
+| `--ports`                            | off                | publish link, speed and PoE values of every switch port, as `device/<key>/port/<n>/…`: two to three more items per port |
+| `--publish-raw`                      | off                | additionally publish every websocket frame of the controller as `<name>/raw`                                            |
+| `-u, --mqtt-url`                     | `mqtt://localhost` | broker URL, see [MQTT.js](https://github.com/mqttjs/MQTT.js#connect-using-a-url)                                        |
+| `--mqtt-username`, `--mqtt-password` |                    | broker credentials                                                                                                      |
+| `--mqtt-tls-ca`                      |                    | CA certificate file for `mqtts://`                                                                                      |
+| `-n, --name`                         | `unifi`            | instance name, used as topic prefix                                                                                     |
+| `--json-payloads`                    | on                 | status as `{"val", "ts", "lc"}` JSON; `--no-json-payloads` for plain values                                             |
+| `--ha-discovery`                     | on                 | Home Assistant MQTT discovery (`--no-ha-discovery` disables and clears it)                                              |
+| `--ha-prefix`                        | `homeassistant`    | discovery prefix                                                                                                        |
+| `--maintenance`                      | on                 | accept `<name>/maintenance/set/{loglevel,restart}`; `--no-maintenance` disables                                         |
+| `-v, --verbosity`                    | `info`             | `error`, `warn`, `info`, `debug`                                                                                        |
+| `--install` / `--uninstall`          |                    | install/remove the systemd service `unifi2mqtt@<name>`                                                                  |
+| `--config-schema`                    |                    | print the JSON Schema of all options and exit                                                                           |
 
 Every option can also be set via environment variable with the prefix `UNIFI2MQTT_`, e.g.
 `UNIFI2MQTT_CONTROLLER=https://192.168.1.1 UNIFI2MQTT_PASSWORD=… unifi2mqtt`; the broker settings
@@ -134,21 +135,24 @@ Retained status reports (except events), published after every poll and instantl
 events — only when the value changed. Every status is `{"val": <value>, "ts": <ms received>,
 "lc": <ms last changed>}`; with `--no-json-payloads` the plain value (objects as JSON).
 
-| item                       | type   | notes                                                                                                                                                                          |
-| -------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `client/<key>/present`     | bool   | `true` while the controller lists the client (or a connect event arrived), `false` after a disconnect or a poll without it (see below)                                         |
-| `client/<key>/details`     | object | `{mac, name, hostname, ip, wired, ssid, band, channel, ap, network}` — `band` is `2.4 GHz` / `5 GHz` / `6 GHz`, `ap` the access point / switch name, `null` fields are unknown |
-| `client/<key>/traffic`     | object | with `--traffic`, wireless clients: `{down, up}` in Mbit/s, seen from the client                                                                                               |
-| `event/client`             | object | **not retained**: `{type, client, mac, hostname, ssid, ap, wired, guest, time, msg}`; `type` is `connected`, `disconnected`, `roam`, `roam_radio`                              |
-| `client_count`             | int    | clients present, all networks                                                                                                                                                  |
-| `client_count/wireless`    | int    | wireless clients present                                                                                                                                                       |
-| `client_count/wired`       | int    | wired clients present                                                                                                                                                          |
-| `wifi/<ssid>/enabled`      | bool   | WLAN enabled — settable                                                                                                                                                        |
-| `wifi/<ssid>/client_count` | int    | clients on this SSID                                                                                                                                                           |
-| `device/<key>/online`      | bool   | access point / switch / gateway is connected to the controller                                                                                                                 |
-| `device/<key>/led`         | string | `on`, `off` or `default` (site setting) — settable                                                                                                                             |
-| `device/<key>/clients`     | int    | clients on this device                                                                                                                                                         |
-| `device/<key>/details`     | object | `{mac, name, model, type, ip, version}`                                                                                                                                        |
+| item                            | type   | notes                                                                                                                                                                          |
+| ------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `client/<key>/present`          | bool   | `true` while the controller lists the client (or a connect event arrived), `false` after a disconnect or a poll without it (see below)                                         |
+| `client/<key>/details`          | object | `{mac, name, hostname, ip, wired, ssid, band, channel, ap, network}` — `band` is `2.4 GHz` / `5 GHz` / `6 GHz`, `ap` the access point / switch name, `null` fields are unknown |
+| `client/<key>/traffic`          | object | with `--traffic`, wireless clients: `{down, up}` in Mbit/s, seen from the client                                                                                               |
+| `event/client`                  | object | **not retained**: `{type, client, mac, hostname, ssid, ap, wired, guest, time, msg}`; `type` is `connected`, `disconnected`, `roam`, `roam_radio`                              |
+| `client_count`                  | int    | clients present, all networks                                                                                                                                                  |
+| `client_count/wireless`         | int    | wireless clients present                                                                                                                                                       |
+| `client_count/wired`            | int    | wired clients present                                                                                                                                                          |
+| `wifi/<ssid>/enabled`           | bool   | WLAN enabled — settable                                                                                                                                                        |
+| `wifi/<ssid>/client_count`      | int    | clients on this SSID                                                                                                                                                           |
+| `device/<key>/online`           | bool   | access point / switch / gateway is connected to the controller                                                                                                                 |
+| `device/<key>/led`              | string | `on`, `off` or `default` (site setting) — settable                                                                                                                             |
+| `device/<key>/clients`          | int    | clients on this device                                                                                                                                                         |
+| `device/<key>/details`          | object | `{mac, name, model, type, ip, version}`                                                                                                                                        |
+| `device/<key>/port/<n>/up`      | bool   | with `--ports`: the port has a link                                                                                                                                            |
+| `device/<key>/port/<n>/details` | object | with `--ports`: `{name, enabled, speed, full_duplex, uplink}` — `speed` in Mbit/s, `0` without a link                                                                          |
+| `device/<key>/port/<n>/poe`     | object | with `--ports`, PoE ports: `{mode, active, good, class, power, voltage, current}` in W, V and mA                                                                               |
 
 `<key>` of a client is, with the default `--client-key name`, the alias set in the controller,
 else the hostname, else the mac address (`--client-key hostname` / `mac` to choose). A client that
@@ -168,6 +172,23 @@ client disappears (`present: false`) when a disconnect event arrives or a poll n
 it — immediately with the default `--presence-timeout 0`, or after that many seconds without a
 sighting, which smooths phones that drop off the WLAN for a moment. Devices and WLANs are polled
 with the clients; device events (adopted, restarted, …) trigger an extra refresh.
+
+**Ports** (`--ports`) come with the device poll, without a further request to the controller, and only
+what changed is published. The rate is `--poll-interval`; `--poll-interval 30` gives new values every
+30 seconds (for clients and WLANs as well). The link has an item of its own, so its `lc` says since when
+it is up or down; the PoE readings of a port that supplies power change with almost every poll:
+
+```
+unifi/status/device/Switch_Rack/port/3/up       {"val":true,"ts":1767100000000,"lc":1767000000000}
+unifi/status/device/Switch_Rack/port/3/details  {"val":{"name":"AP Attic","enabled":true,"speed":1000,"full_duplex":true,"uplink":false},"ts":…,"lc":…}
+unifi/status/device/Switch_Rack/port/3/poe      {"val":{"mode":"auto","active":true,"good":true,"class":"Class 3","power":3.24,"voltage":53.78,"current":60.18},"ts":…,"lc":…}
+```
+
+`mode` is the setting (`auto`, `off`, `pasv24`, `passthrough`), `active` whether the port supplies power;
+a field the controller does not report is left out. `<n>` is the port number of the controller; every
+device that reports numbered ports has them, an access point or a Dream Machine too. While a switch is
+offline its ports keep their last values — look at `device/<key>/online` as well. The fields follow what
+other open source clients read and recorded; **not yet confirmed on a real switch**.
 
 ### `<name>/set/<item>`
 
@@ -198,7 +219,8 @@ With `--publish-raw` every frame the controller sends on its event websocket is 
 MQTT discovery is on by default (HA ≥ 2024.11, device-based discovery). The controller/site
 appears as a device with client count sensors and one switch (enabled) + one sensor (clients) per
 WLAN. Every access point, switch and gateway is its own device (linked via the bridge) with a
-connectivity sensor, an LED select (`on`/`off`/`default`) and a client count. Every client is a
+connectivity sensor, an LED select (`on`/`off`/`default`) and a client count; with `--ports` also the
+link of every port and the power of every PoE port. Every client is a
 device with a `device_tracker` entity (`source_type: router`, `home`/`not_home`) whose attributes
 are the client's details (mac, ip, ssid, ap, …); `--no-ha-clients` skips the clients,
 `--clients` limits them. Availability follows `<name>/connected`.
